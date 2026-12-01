@@ -25,37 +25,26 @@ npm run dev
 
 ## Фото и видео
 
-В `public/media/` у каждого проекта своя папка с именем, совпадающим с его `id` в Markdown. Для команды `главная` используется папка `statement`, для `cv` — папка `cv`. Русская и английская версии страницы могут использовать одни и те же файлы.
+У каждого проекта есть папка `public/media/<id>/photos/`. Для страницы `инфо` используется `public/media/statement/photos/`, для `cv` — `public/media/cv/photos/`. Файлы `.gitkeep` сохраняют пустые папки в Git.
 
-```text
-public/media/
-├── statement/
-│   ├── photos/
-│   └── videos/
-├── cv/
-│   ├── photos/
-│   └── videos/
-├── the-bridge/
-│   ├── photos/
-│   └── videos/
-└── non-zero-sum-game/
-    ├── photos/
-    └── videos/
-```
-
-Храните здесь версии для сайта. Для фото подойдут WebP или JPEG, для видео — MP4 с H.264. Используйте короткие названия латиницей, в нижнем регистре, с дефисами вместо пробелов.
-
-Например, положите `installation-view.webp` в `public/media/the-bridge/photos/`, а `documentation.mp4` — в `public/media/the-bridge/videos/`. В файле проекта укажите:
+В Markdown проекта добавьте блок `::gallery`. Он показывает снимки в порядке строк. Подпись в квадратных скобках описывает фото для скринридеров.
 
 ```md
-![Общий вид инсталляции](media/the-bridge/photos/installation-view.webp)
-
-::video{src="media/the-bridge/videos/documentation.mp4"}
+::gallery
+![Приборная панель инсталляции «Мост»](media/the-bridge/photos/20260605-DSCF0118.jpg)
+![Посетители у инсталляции в выставочном зале](media/the-bridge/photos/20260605-DSCF0122.jpg)
+::endgallery
 ```
 
-Путь начинается с `media/` без начального слеша и без `public/`. Директива видео должна стоять на отдельной строке без обратных кавычек. Файлы `.gitkeep` сохраняют пустые папки в Git.
+Отдельное изображение можно вставить обычной Markdown-строкой `![Описание](media/<id>/photos/файл.webp)`. Пути к файлам начинаются с `media/`.
 
-Для фото на главной укажите в `src/content/ru/statement.md` путь вида `media/statement/photos/portrait.webp`. Для видео в CV укажите в `src/content/ru/cv.md` путь вида `media/cv/videos/interview.mp4`.
+Для YouTube-плеера добавьте отдельную строку с полной или короткой ссылкой.
+
+```md
+::youtube{url="https://www.youtube.com/watch?v=fbhamPj7zNo&t=1s"}
+```
+
+Порядок блоков в Markdown задаёт порядок в терминале. У «Моста» сначала идёт галерея, затем описание и плеер.
 
 ## Добавление команд
 

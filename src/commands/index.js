@@ -20,6 +20,85 @@ export const routeCommands = new Map([
   ...Array.from(installationCommands, ([id, name]) => [`project/${id}`, name]),
 ]);
 
+const projectGroups = [
+  {
+    title: 'инсталляции',
+    entries: [
+      { name: 'мост', year: 2026 },
+      { name: 'игра с ненулевой суммой', year: 2025 },
+      { name: 'свидетельство кого-то', year: 2024, pending: true },
+      { name: 'рампы', year: 2024, pending: true },
+      { name: 'праксиноскоп', year: 2023, pending: true },
+    ],
+  },
+  {
+    title: 'перформансы',
+    entries: [
+      { name: 'иллюзия тишины', year: 2023, pending: true },
+      { name: 'хорошо темперированный синт', year: 2023, pending: true },
+    ],
+  },
+  {
+    title: 'веб',
+    entries: [
+      { name: 'тот самый парень без камеры', year: 2023, pending: true },
+      { name: 'демо', year: 2026 },
+    ],
+  },
+  {
+    title: 'музыка',
+    entries: [
+      { name: 'tx th nxthng', year: 2022 },
+      { name: 'adam', year: 2024 },
+      { name: 'дрейф', pending: true },
+    ],
+  },
+];
+
+function treeLine(prefix, content) {
+  const line = document.createElement('div');
+  line.className = 'project-tree-line';
+  const branch = document.createElement('span');
+  branch.className = 'project-tree-branch';
+  branch.setAttribute('aria-hidden', 'true');
+  branch.textContent = prefix;
+  line.append(branch, content);
+  return line;
+}
+
+function projectTree() {
+  const tree = document.createElement('ul');
+  tree.className = 'project-tree';
+  tree.setAttribute('role', 'list');
+  for (const [groupIndex, { title, entries }] of projectGroups.entries()) {
+    const isLastGroup = groupIndex === projectGroups.length - 1;
+    const group = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const branches = document.createElement('ul');
+    branches.setAttribute('role', 'list');
+    for (const [index, { name, year }] of entries.entries()) {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'terminal-command';
+      control.dataset.command = name;
+      control.textContent = name;
+      label.append(control);
+      if (year) label.append(` (${year})`);
+
+      const indent = isLastGroup ? '    ' : '│   ';
+      const branch = index === entries.length - 1 ? '└── ' : '├── ';
+      row.append(treeLine(indent + branch, label));
+      branches.append(row);
+    }
+    group.append(treeLine(isLastGroup ? '└── ' : '├── ', heading), branches);
+    tree.append(group);
+  }
+  return tree.outerHTML;
+}
+
 const publicCommands = ['новости', 'инфо', 'cv', 'проекты', 'каталог', 'очистить'];
 
 export function registerCommands(registry, site) {
@@ -37,21 +116,19 @@ export function registerCommands(registry, site) {
     });
   }
 
-  registry.register('проекты', 'портфолио и документация', async ({ output, signal }) => {
-    const installations = getContent('ru').projects
-      .map(({ metadata }) => installationCommands.get(metadata.id))
-      .filter(Boolean);
-    const groups = [
-      ['инсталляции', installations],
-      ['веб', ['демо']],
-      ['музыка', ['adam', 'tx th nxthng']],
-    ];
-    for (const [title, names] of groups) {
-      if (signal.aborted) return;
-      await output.markdown(`## ${title}`, signal);
-      await output.commands(names.map((name) => ({ name })), signal);
+  registry.register('проекты', 'портфолио и документация', ({ output, signal }) =>
+    output.markdown(projectTree(), signal),
+  );
+
+  for (const { entries } of projectGroups) {
+    for (const { name, pending } of entries) {
+      if (pending) {
+        registry.register(name, '', ({ output, signal }) =>
+          output.markdown(`# ${name}\n\nДокументация готовится.`, signal),
+        );
+      }
     }
-  });
+  }
 
   for (const [id, command] of installationCommands) {
     registry.register(command, '', async ({ output, signal }) => {

@@ -76,7 +76,7 @@ app.addEventListener('click', (event) => {
     void submit(button.dataset.command);
     return;
   }
-  if (event.target.closest('a, button, input, textarea, select, video, audio, iframe, [contenteditable]')) return;
+  if (event.target.closest('a, button, input, textarea, select, video, audio, iframe, .terminal-gallery, [contenteditable]')) return;
   if (window.getSelection()?.toString()) return;
 
   if (form.hidden) return;

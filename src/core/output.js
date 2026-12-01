@@ -1,5 +1,6 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { createGallery } from './gallery.js';
 
 marked.setOptions({ gfm: true, breaks: false });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -16,6 +17,37 @@ const asset = (path) => {
   if (/^(https?:|data:|blob:|#)/i.test(path)) return path;
   return `${import.meta.env.BASE_URL}${path.replace(/^\/?(?:public\/)?/, '')}`;
 };
+
+function youtubeEmbed(directive) {
+  if (!directive) return null;
+  const [, kind, value, explicitStart] = directive;
+  let id = value;
+  let start = explicitStart;
+
+  if (kind === 'url') {
+    let source;
+    try {
+      source = new URL(value);
+    } catch {
+      return null;
+    }
+    if (source.protocol !== 'https:') return null;
+    if (source.hostname === 'youtu.be') {
+      id = source.pathname.slice(1);
+    } else if (['www.youtube.com', 'youtube.com', 'm.youtube.com'].includes(source.hostname) && source.pathname === '/watch') {
+      id = source.searchParams.get('v');
+    } else {
+      return null;
+    }
+    start ??= source.searchParams.get('t')?.match(/^(\d+)s?$/)?.[1];
+  }
+
+  if (!id || !/^[\w-]{11}$/.test(id)) return null;
+  const url = new URL(`https://www.youtube.com/embed/${id}`);
+  url.searchParams.set('playsinline', '1');
+  if (start) url.searchParams.set('start', start);
+  return url.href;
+}
 
 function wrapPhoto(image) {
   const media = image.closest('picture') ?? image;
@@ -164,20 +196,41 @@ export class Output {
         }
       }
     };
-    for (const line of lines) {
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index];
+      if (line.trim() === '::gallery') {
+        const end = lines.findIndex((entry, position) => position > index && entry.trim() === '::endgallery');
+        if (end !== -1) {
+          await flush();
+          if (signal?.aborted) return;
+          const slides = DOMPurify.sanitize(marked.parse(lines.slice(index + 1, end).join('\n')), {
+            RETURN_DOM_FRAGMENT: true,
+          });
+          const photos = Array.from(slides.querySelectorAll('img[src]'), (image) => ({
+            src: asset(image.getAttribute('src')),
+            alt: image.alt,
+          }));
+          if (photos.length) {
+            const { element, frame, controls, image } = createGallery(photos);
+            this.root.append(element);
+            await printPhoto(image, frame, signal);
+            if (frame.hidden) element.remove();
+            else controls.hidden = false;
+          }
+          if (signal?.aborted) return;
+          index = end;
+          continue;
+        }
+      }
       const video = line.trim().match(/^::video\{src="([^"]+)"\}$/);
-      const youtube = line.trim().match(/^::youtube\{id="([\w-]{11})"(?: start="(\d+)")?\}$/);
+      const youtube = youtubeEmbed(line.trim().match(/^::youtube\{(id|url)="([^"]+)"(?: start="(\d+)")?\}$/));
       const artwork = line.trim().match(/^::artwork\{id="([^"]+)"\}$/);
       if (video || youtube || artwork) {
         await flush();
         if (signal?.aborted) return;
         if (youtube) {
-          const [, id, start] = youtube;
-          const url = new URL(`https://www.youtube.com/embed/${id}`);
-          url.searchParams.set('playsinline', '1');
-          if (start) url.searchParams.set('start', start);
           const player = document.createElement('iframe');
-          player.src = url.href;
+          player.src = youtube;
           player.title = 'Видеоплеер YouTube';
           player.className = 'terminal-media youtube-player';
           player.allowFullscreen = true;
