@@ -27,12 +27,11 @@ function wrapPhoto(image) {
   return frame;
 }
 
-async function printPhoto(image, frame, signal, scroll) {
+async function printPhoto(image, frame, signal) {
   image.loading = 'eager';
   const loaded = await image.decode().then(() => true, () => false);
   if (signal?.aborted) return;
   frame.hidden = false;
-  scroll();
   if (!loaded || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const cursor = document.createElement('span');
@@ -61,20 +60,19 @@ async function printPhoto(image, frame, signal, scroll) {
 export class Output {
   constructor(root) { this.root = root; }
   clear() { this.root.replaceChildren(); }
-  scroll() { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); }
   command(raw) {
     const line = document.createElement('div');
     line.className = 'command-history';
     line.append('> ', commandButton(raw));
     this.root.append(line);
-    this.scroll();
+    return line;
   }
-  async commands(names, signal) {
+  async commands(entries, signal) {
     if (signal?.aborted) return;
     const list = document.createElement('ul');
     list.className = 'terminal-output command-list';
     this.root.append(list);
-    for (const name of names) {
+    for (const { name, description } of entries) {
       const item = document.createElement('li');
       const button = commandButton(name);
       button.textContent = '';
@@ -83,19 +81,31 @@ export class Output {
       cursor.className = 'block-cursor';
       cursor.setAttribute('aria-hidden', 'true');
       cursor.textContent = ' ';
-      item.append(button, cursor);
-      list.append(item);
-      this.scroll();
-      for (const character of name) {
-        if (signal?.aborted) break;
-        button.textContent += character;
-        await sleep(7);
+      const label = document.createElement('span');
+      label.append(button, cursor);
+      item.append(label);
+      const descriptionText = document.createTextNode('');
+      if (description) {
+        const detail = document.createElement('span');
+        item.className = 'command-row';
+        detail.className = 'command-description';
+        detail.append(descriptionText);
+        item.append(detail);
       }
-      button.textContent = name;
+      list.append(item);
+      for (const [node, value] of [[button, name], [descriptionText, description]]) {
+        if (!value || signal?.aborted) break;
+        node.after(cursor);
+        for (const character of value) {
+          if (signal?.aborted) break;
+          node.textContent += character;
+          await sleep(7);
+        }
+        node.textContent = value;
+      }
       cursor.remove();
       if (signal?.aborted) return;
     }
-    this.scroll();
   }
   async text(value, signal, speed = 9) {
     const line = document.createElement('div');
@@ -104,10 +114,8 @@ export class Output {
     for (const character of String(value)) {
       if (signal?.aborted) return;
       line.textContent += character;
-      if (character === '\n') this.scroll();
       await sleep(speed);
     }
-    this.scroll();
   }
   async markdown(raw, signal) {
     const lines = raw.split(/\r?\n/);
@@ -145,17 +153,15 @@ export class Output {
         for (const { node, value, frame } of parts) {
           if (signal?.aborted) return;
           if (frame) {
-            await printPhoto(node, frame, signal, () => this.scroll());
+            await printPhoto(node, frame, signal);
             continue;
           }
           for (let j = 0; j < value.length; j += 2) {
             if (signal?.aborted) return;
             node.textContent += value.slice(j, j + 2);
-            if (j % 14 === 0) this.scroll();
             await sleep(5);
           }
         }
-        this.scroll();
       }
     };
     for (const line of lines) {
@@ -188,7 +194,6 @@ export class Output {
           note.textContent = `[artwork: ${artwork[1]}] run ${artwork[1]}`;
           this.root.append(note);
         }
-        this.scroll();
       } else buffer.push(line);
     }
     await flush();

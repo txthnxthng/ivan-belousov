@@ -1,7 +1,7 @@
 import './styles/main.css';
 import { CommandRegistry } from './core/registry.js';
 import { Output } from './core/output.js';
-import { registerCommands } from './commands/index.js';
+import { registerCommands, routeCommands } from './commands/index.js';
 
 const app = document.getElementById('app');
 app.innerHTML = `
@@ -9,7 +9,7 @@ app.innerHTML = `
   <form id="prompt" autocomplete="off">
     <span aria-hidden="true" class="prompt-sign">&gt;</span>
     <div class="input-shell">
-      <div id="visual-input"><span id="before" aria-hidden="true"></span><span id="cursor" class="block-cursor" aria-hidden="true"> </span><span id="after" aria-hidden="true"></span><span id="input-hint">Введите <button class="terminal-command" type="button" data-command="меню">«меню»</button>, чтобы посмотреть список команд.</span></div>
+      <div id="visual-input"><span id="before" aria-hidden="true"></span><span id="cursor" class="block-cursor" aria-hidden="true"> </span><span id="after" aria-hidden="true"></span><span id="input-hint">навигация по сайту осуществляется с помощью интерфейса командной строки. для ознакомления с функционалом введите слово "<button class="terminal-command" type="button" data-command="команды">команды</button>"</span></div>
       <input id="real-input" aria-label="Terminal command" aria-describedby="input-hint" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" />
     </div>
   </form>`;
@@ -27,14 +27,23 @@ const commandHistory = [];
 const desktop = window.matchMedia('(pointer: fine)');
 let historyPosition = 0;
 let currentJob = null;
+let initialScrollTimer;
 let artworkStop = null;
 const site = {
   lang: 'ru',
   navigate: (path) => { const url = path ? `#/${path}` : '#/'; if (location.hash !== url) history.replaceState(null, '', url); },
-  clear: () => { currentJob?.abort(); artworkStop?.(); output.clear(); },
+  clear: () => {
+    currentJob?.abort();
+    artworkStop?.();
+    output.clear();
+    app.style.minHeight = '';
+  },
   startArtwork: (start) => {
     artworkStop?.();
-    artworkStop = start(historyElement, () => { artworkStop = null; input.focus(); });
+    artworkStop = start(app, () => {
+      artworkStop = null;
+      if (!form.hidden) input.focus({ preventScroll: true });
+    });
   },
 };
 registerCommands(registry, site);
@@ -48,21 +57,27 @@ function drawInput() {
   after.textContent = value.slice(pos + (value[pos] ? 1 : 0));
   hint.hidden = value.length > 0;
 }
-input.addEventListener('input', drawInput);
+function submitCompleteCommand() {
+  drawInput();
+  if (!form.hidden && registry.has(input.value)) void submit(input.value);
+}
+
+input.addEventListener('input', (event) => {
+  if (event.isComposing) drawInput();
+  else submitCompleteCommand();
+});
+input.addEventListener('compositionend', submitCompleteCommand);
 input.addEventListener('click', drawInput);
 input.addEventListener('keyup', drawInput);
 input.addEventListener('select', drawInput);
 app.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-command]');
   if (button) {
-    input.value = button.dataset.command;
-    historyPosition = commandHistory.length;
-    input.setSelectionRange(input.value.length, input.value.length);
-    drawInput();
-  } else {
-    if (event.target.closest('a, button, input, textarea, select, video, audio, iframe, [contenteditable], .terminal-artwork')) return;
-    if (window.getSelection()?.toString()) return;
+    void submit(button.dataset.command);
+    return;
   }
+  if (event.target.closest('a, button, input, textarea, select, video, audio, iframe, [contenteditable]')) return;
+  if (window.getSelection()?.toString()) return;
 
   if (form.hidden) return;
   // Mobile browsers need focus during the tap to open the software keyboard.
@@ -72,21 +87,43 @@ app.addEventListener('click', (event) => {
 
 function showPrompt() {
   form.hidden = false;
-  if (desktop.matches && document.activeElement === document.body) input.focus();
-  output.scroll();
+  if (desktop.matches && document.activeElement === document.body) input.focus({ preventScroll: true });
+}
+
+function cancelInitialScroll() {
+  clearTimeout(initialScrollTimer);
+}
+
+for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown']) {
+  window.addEventListener(event, cancelInitialScroll, { passive: true });
 }
 
 async function submit(raw, record = true) {
   const value = raw.trim();
   if (!value) return;
+  cancelInitialScroll();
   currentJob?.abort();
   const job = new AbortController();
   currentJob = job;
   form.hidden = true;
+  artworkStop?.();
   if (record) {
     commandHistory.push(value);
     historyPosition = commandHistory.length;
-    output.command(value);
+    const commandLine = output.command(value);
+    initialScrollTimer = setTimeout(() => {
+      if (job.signal.aborted || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const viewport = window.visualViewport;
+      const middle = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
+      const distance = commandLine.getBoundingClientRect().bottom - middle;
+      if (distance <= 0) return;
+
+      // Leave enough space below short output for its start to reach the middle.
+      const target = window.scrollY + distance;
+      const requiredHeight = Math.ceil(target + document.documentElement.clientHeight);
+      if (requiredHeight > document.documentElement.scrollHeight) app.style.minHeight = `${requiredHeight}px`;
+      window.scrollTo({ top: target, behavior: 'smooth' });
+    }, 180);
   }
   input.value = ''; drawInput();
   try { await registry.execute(value, { output, signal: job.signal }); }
@@ -121,21 +158,18 @@ input.addEventListener('keydown', (event) => {
     if (!event.shiftKey && matches.length === 1) {
       event.preventDefault();
       input.value = `${matches[0]} `;
-      drawInput();
+      submitCompleteCommand();
     }
   } else if (event.key === 'Escape' && artworkStop) artworkStop();
 });
 
 function routeFromHash() {
   const path = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  if (path === 'project/the-bridge') return 'мост';
-  if (path === 'project/non-zero-sum-game') return 'игра с ненулевой суммой';
-  if (path === 'statement') return 'главная';
-  if (path === 'cv') return 'cv';
-  return null;
+  return routeCommands.get(path);
 }
 window.addEventListener('hashchange', () => {
   const command = routeFromHash();
+  cancelInitialScroll();
   site.clear();
   if (command) void submit(command, false);
   else {
