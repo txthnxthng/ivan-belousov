@@ -19,24 +19,28 @@ npm run dev
 
 Стрелки ↑/↓ листают историю. Tab дополняет имя команды. Escape закрывает демо.
 
-## Как редактировать содержание
+## Проекты и компоненты
 
-Изменяйте Markdown-файлы в `src/content/ru/` и `src/content/en/`. Метаданные в YAML между строками `---` определяют `id`, заголовок, год и порядок проекта.
+Русские страницы проектов лежат в `src/content/ru/projects/`, а их медиа — в `public/media/projects/`. В обеих папках используются разделы `installations`, `performances`, `web` и `music`. Английские страницы используют те же разделы внутри `src/content/en/projects/` и могут ссылаться на общие медиа.
+
+Для нового проекта создайте файл `<раздел>/<id>.md` и папку `<раздел>/<id>/photos/` в соответствующих каталогах. Русский файл добавляет работу в дерево `проекты`. В YAML укажите `id`, `title`, `year` и `order` внутри раздела. Если команда отличается от заголовка, укажите её в `command`. Страницы `инфо`, `cv`, `новости` и `каталог` находятся в корне `src/content/ru/`.
+
+`src/core/` отвечает за регистрацию команд, вывод и печать текста. В `src/components/` находятся рендерер Markdown, дерево проектов, галерея, медиаплееры и элементы вывода команд. Генеративный рисунок демо находится в `src/artworks/`.
 
 ## Фото и видео
 
-У каждого проекта есть папка `public/media/<id>/photos/`. Для страницы `инфо` используется `public/media/statement/photos/`, для `cv` — `public/media/cv/photos/`. Файлы `.gitkeep` сохраняют пустые папки в Git.
+Фото проекта лежат в `public/media/projects/<раздел>/<id>/photos/`. Для страницы `инфо` используется `public/media/statement/photos/`, для `cv` — `public/media/cv/photos/`. Файлы `.gitkeep` сохраняют пустые папки в Git.
 
 В Markdown проекта добавьте блок `::gallery`. Он показывает снимки в порядке строк. Подпись в квадратных скобках описывает фото для скринридеров.
 
 ```md
 ::gallery
-![Приборная панель инсталляции «Мост»](media/the-bridge/photos/20260605-DSCF0118.jpg)
-![Посетители у инсталляции в выставочном зале](media/the-bridge/photos/20260605-DSCF0122.jpg)
+![Приборная панель инсталляции «Мост»](media/projects/installations/the-bridge/photos/20260605-DSCF0118.jpg)
+![Посетители у инсталляции в выставочном зале](media/projects/installations/the-bridge/photos/20260605-DSCF0122.jpg)
 ::endgallery
 ```
 
-Отдельное изображение можно вставить обычной Markdown-строкой `![Описание](media/<id>/photos/файл.webp)`. Пути к файлам начинаются с `media/`.
+Отдельное изображение можно вставить обычной Markdown-строкой `![Описание](media/projects/<раздел>/<id>/photos/файл.webp)`. Пути к файлам начинаются с `media/`.
 
 Для YouTube-плеера добавьте отдельную строку с полной или короткой ссылкой.
 
@@ -48,7 +52,7 @@ npm run dev
 
 ## Добавление команд
 
-Откройте `src/commands/index.js`. Новая команда регистрируется через `registry.register('имя', 'описание', async ({ args, output, signal }) => {...})`. Используйте `output.text()` или `output.markdown()`.
+Откройте `src/commands/index.js`. Новая команда регистрируется через `registry.register('имя', 'описание', async ({ args, output, signal }) => {...})`. Используйте `output.text()` для простого текста и `printMarkdown(output, body, signal)` из `src/components/markdown.js` для Markdown.
 
 ## Публикация
 

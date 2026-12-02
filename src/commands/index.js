@@ -1,141 +1,70 @@
-import { getContent } from '../core/content.js';
+import { getContent } from '../content/index.js';
 import { startDemo } from '../artworks/demo.js';
+import { printCommandList } from '../components/terminal/commands.js';
+import { printMarkdown } from '../components/markdown.js';
+import { createProjectTree } from '../components/projects/tree.js';
 
 const pages = [
   ['новости', 'освещение событий в художественной практике', 'news', 'news.md'],
   ['инфо', 'основная информация', 'statement', 'statement.md'],
   ['cv', 'резюме', 'cv', 'cv.md'],
   ['каталог', 'коммерческое предложение', 'catalog', 'catalog.md'],
-  ['adam', '', 'music/adam', 'music/adam.md'],
-  ['tx th nxthng', '', 'music/tx-th-nxthng', 'music/tx-th-nxthng.md'],
+  ['контакт', 'почта и социальные сети', 'contact', 'contact.md'],
 ];
 
-const installationCommands = new Map([
-  ['the-bridge', 'мост'],
-  ['non-zero-sum-game', 'игра с ненулевой суммой'],
-]);
+const sections = [
+  ['installations', 'инсталляции'],
+  ['performances', 'перформансы'],
+  ['web', 'веб'],
+  ['music', 'музыка'],
+];
+
+const content = getContent('ru');
+const projectGroups = sections.map(([section, title]) => ({
+  title,
+  entries: content.projects
+    .filter(({ path }) => path.startsWith(`projects/${section}/`))
+    .map(({ metadata, body }) => ({
+      name: metadata.command ?? metadata.title,
+      year: metadata.year,
+      route: `${section === 'music' ? 'music' : 'project'}/${metadata.id}`,
+      artwork: metadata.artwork,
+      body,
+    })),
+}));
+const projects = projectGroups.flatMap(({ entries }) => entries);
 
 export const routeCommands = new Map([
   ...pages.map(([name, , route]) => [route, name]),
-  ...Array.from(installationCommands, ([id, name]) => [`project/${id}`, name]),
+  ...projects.filter(({ artwork }) => !artwork).map(({ name, route }) => [route, name]),
 ]);
 
-const projectGroups = [
-  {
-    title: 'инсталляции',
-    entries: [
-      { name: 'мост', year: 2026 },
-      { name: 'игра с ненулевой суммой', year: 2025 },
-      { name: 'свидетельство кого-то', year: 2024, pending: true },
-      { name: 'рампы', year: 2024, pending: true },
-      { name: 'праксиноскоп', year: 2023, pending: true },
-    ],
-  },
-  {
-    title: 'перформансы',
-    entries: [
-      { name: 'иллюзия тишины', year: 2023, pending: true },
-      { name: 'хорошо темперированный синт', year: 2023, pending: true },
-    ],
-  },
-  {
-    title: 'веб',
-    entries: [
-      { name: 'тот самый парень без камеры', year: 2023, pending: true },
-      { name: 'демо', year: 2026 },
-    ],
-  },
-  {
-    title: 'музыка',
-    entries: [
-      { name: 'tx th nxthng', year: 2022 },
-      { name: 'adam', year: 2024 },
-      { name: 'дрейф', pending: true },
-    ],
-  },
-];
-
-function treeLine(prefix, content) {
-  const line = document.createElement('div');
-  line.className = 'project-tree-line';
-  const branch = document.createElement('span');
-  branch.className = 'project-tree-branch';
-  branch.setAttribute('aria-hidden', 'true');
-  branch.textContent = prefix;
-  line.append(branch, content);
-  return line;
-}
-
-function projectTree() {
-  const tree = document.createElement('ul');
-  tree.className = 'project-tree';
-  tree.setAttribute('role', 'list');
-  for (const [groupIndex, { title, entries }] of projectGroups.entries()) {
-    const isLastGroup = groupIndex === projectGroups.length - 1;
-    const group = document.createElement('li');
-    const heading = document.createElement('strong');
-    heading.textContent = title;
-    const branches = document.createElement('ul');
-    branches.setAttribute('role', 'list');
-    for (const [index, { name, year }] of entries.entries()) {
-      const row = document.createElement('li');
-      const label = document.createElement('span');
-      const control = document.createElement('button');
-      control.type = 'button';
-      control.className = 'terminal-command';
-      control.dataset.command = name;
-      control.textContent = name;
-      label.append(control);
-      if (year) label.append(` (${year})`);
-
-      const indent = isLastGroup ? '    ' : '│   ';
-      const branch = index === entries.length - 1 ? '└── ' : '├── ';
-      row.append(treeLine(indent + branch, label));
-      branches.append(row);
-    }
-    group.append(treeLine(isLastGroup ? '└── ' : '├── ', heading), branches);
-    tree.append(group);
-  }
-  return tree.outerHTML;
-}
-
-const publicCommands = ['новости', 'инфо', 'cv', 'проекты', 'каталог', 'очистить'];
+const publicCommands = ['новости', 'инфо', 'cv', 'проекты', 'каталог', 'контакт', 'очистить'];
 
 export function registerCommands(registry, site) {
   registry.register('команды', 'список команд', ({ output, signal }) => {
     const commands = new Map(registry.entries().map((entry) => [entry.name, entry]));
-    return output.commands(publicCommands.map((name) => commands.get(name)), signal);
+    return printCommandList(output, publicCommands.map((name) => commands.get(name)), signal);
   });
 
   for (const [command, description, route, file] of pages) {
     registry.register(command, description, async ({ output, signal }) => {
-      const doc = getContent('ru').documents.find(({ path }) => path === file);
+      const doc = content.documents.find(({ path }) => path === file);
       if (!doc) return output.text('Страница пока недоступна.', signal);
       site.navigate(route);
-      await output.markdown(doc.body, signal);
+      await printMarkdown(output, doc.body, signal);
     });
   }
 
   registry.register('проекты', 'портфолио и документация', ({ output, signal }) =>
-    output.markdown(projectTree(), signal),
+    printMarkdown(output, createProjectTree(projectGroups).outerHTML, signal),
   );
 
-  for (const { entries } of projectGroups) {
-    for (const { name, pending } of entries) {
-      if (pending) {
-        registry.register(name, '', ({ output, signal }) =>
-          output.markdown(`# ${name}\n\nДокументация готовится.`, signal),
-        );
-      }
-    }
-  }
-
-  for (const [id, command] of installationCommands) {
-    registry.register(command, '', async ({ output, signal }) => {
-      const project = getContent('ru').project(id);
-      if (!project) return output.text('Проект пока не найден.', signal);
-      site.navigate(`project/${id}`);
-      await output.markdown(project.body, signal);
+  for (const { name, route, artwork, body } of projects) {
+    registry.register(name, '', async ({ output, signal }) => {
+      if (!artwork) site.navigate(route);
+      if (body.trim()) await printMarkdown(output, body, signal);
+      if (artwork === 'demo' && !signal?.aborted) site.startArtwork(startDemo);
     });
   }
 
@@ -143,6 +72,4 @@ export function registerCommands(registry, site) {
     site.clear();
     site.navigate('');
   });
-
-  registry.register('демо', '', async () => site.startArtwork(startDemo));
 }

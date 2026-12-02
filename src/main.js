@@ -1,6 +1,8 @@
 import './styles/main.css';
+import './components/terminal/footer.js';
 import { CommandRegistry } from './core/registry.js';
 import { Output } from './core/output.js';
+import { printCommand } from './components/terminal/commands.js';
 import { registerCommands, routeCommands } from './commands/index.js';
 
 const app = document.getElementById('app');
@@ -110,7 +112,7 @@ async function submit(raw, record = true) {
   if (record) {
     commandHistory.push(value);
     historyPosition = commandHistory.length;
-    const commandLine = output.command(value);
+    const commandLine = printCommand(output, value);
     initialScrollTimer = setTimeout(() => {
       if (job.signal.aborted || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const viewport = window.visualViewport;

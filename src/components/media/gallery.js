@@ -1,3 +1,5 @@
+import { printPhoto } from './photo.js';
+
 function arrow(symbol, label) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -6,7 +8,7 @@ function arrow(symbol, label) {
   return button;
 }
 
-export function createGallery(photos) {
+function createGallery(photos) {
   const element = document.createElement('figure');
   element.className = 'terminal-gallery terminal-output';
   element.setAttribute('aria-label', 'Фотогалерея');
@@ -56,4 +58,13 @@ export function createGallery(photos) {
   });
 
   return { element, frame, controls, image: show(0) };
+}
+
+export async function printGallery(output, photos, signal) {
+  if (!photos.length || signal?.aborted) return;
+  const { element, frame, controls, image } = createGallery(photos);
+  output.append(element);
+  await printPhoto(image, frame, signal);
+  if (frame.hidden) element.remove();
+  else controls.hidden = false;
 }

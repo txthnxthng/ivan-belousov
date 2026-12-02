@@ -13,4 +13,4 @@ An interactive exploration of the relationship between weather conditions and ri
 
 ## Documentation
 
-Media files can be added to `public/media/the-bridge/` and referenced from Markdown.
+Media files can be added to `public/media/projects/installations/the-bridge/` and referenced from Markdown.

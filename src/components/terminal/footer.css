@@ -1,0 +1,24 @@
+html {
+  scroll-padding-bottom: calc(var(--terminal-footer-height, 54px) + var(--terminal-footer-inset, 0px));
+}
+
+#site-footer {
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--terminal-footer-inset, 0px);
+  z-index: 1;
+  padding: .5rem var(--page-gutter) calc(.5rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e6e6e6;
+  background: #fff;
+  color: #555;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+#site-footer small {
+  display: block;
+  font-size: .75rem;
+  line-height: 1.35;
+}
+
+#site-footer span { display: block; }

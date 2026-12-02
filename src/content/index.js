@@ -1,6 +1,6 @@
 import { parse as parseYaml } from 'yaml';
 
-const files = import.meta.glob('../content/**/*.md', { eager: true, query: '?raw', import: 'default' });
+const files = import.meta.glob('./**/*.md', { eager: true, query: '?raw', import: 'default' });
 
 function extract(raw) {
   const match = raw.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?/);
@@ -9,7 +9,7 @@ function extract(raw) {
 }
 
 export function getContent(language = 'ru') {
-  const prefix = `../content/${language}/`;
+  const prefix = `./${language}/`;
   const documents = Object.entries(files)
     .filter(([path]) => path.startsWith(prefix))
     .map(([path, raw]) => ({ path: path.slice(prefix.length), ...extract(raw) }));
