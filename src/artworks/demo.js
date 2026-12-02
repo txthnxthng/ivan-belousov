@@ -67,10 +67,9 @@ function drawBranch(ctx, branch, x, y, direction, growth, shape) {
 }
 
 export function startDemo(mount, onExit) {
-  const artwork = document.createElement('div');
-  artwork.className = 'terminal-artwork terminal-output';
-  artwork.innerHTML = '<canvas aria-label="Ветвящаяся структура. Проведите мышью или пальцем, чтобы перестроить ветви."></canvas>';
-  const canvas = artwork.querySelector('canvas');
+  const canvas = document.createElement('canvas');
+  canvas.className = 'terminal-artwork';
+  canvas.setAttribute('aria-label', 'Генеративная структура на фоне терминала');
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas недоступен');
   const trees = layers.map((layer, index) => ({
@@ -78,6 +77,9 @@ export function startDemo(mount, onExit) {
     trunk: createBranch(9, .23, .014, (index - 1.5) * .12, 1),
   }));
 
+  const listeners = new AbortController();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let entrance;
   let width = 0;
   let height = 0;
   let frame = 0;
@@ -103,9 +105,9 @@ export function startDemo(mount, onExit) {
     requestDraw();
   }
 
-  function move(event) {
-    if (!event.isPrimary || !width || !height) return;
-    const point = { x: event.offsetX / width, y: event.offsetY / height };
+  function move({ clientX, clientY }) {
+    if (!width || !height) return;
+    const point = { x: clientX / width, y: clientY / height };
     targetX = clamp(point.x * 2 - 1, -1, 1);
     targetY = clamp(point.y * 2 - 1, -1, 1);
     const distance = previousPoint ? Math.hypot(point.x - previousPoint.x, point.y - previousPoint.y) : .04;
@@ -162,9 +164,19 @@ export function startDemo(mount, onExit) {
     if (!active) return;
     active = false;
     cancelAnimationFrame(frame);
-    window.removeEventListener('resize', resize);
-    window.removeEventListener('keydown', exitOnEscape);
-    artwork.remove();
+    listeners.abort();
+    const opacity = getComputedStyle(canvas).opacity;
+    entrance?.cancel();
+    if (reducedMotion.matches || Number(opacity) === 0) {
+      canvas.remove();
+    } else {
+      const exit = canvas.animate([{ opacity }, { opacity: 0 }], {
+        duration: 450,
+        easing: 'ease-out',
+        fill: 'forwards',
+      });
+      void exit.finished.then(() => canvas.remove());
+    }
     onExit?.();
   }
 
@@ -172,15 +184,26 @@ export function startDemo(mount, onExit) {
     if (event.key === 'Escape') stop();
   }
 
-  canvas.addEventListener('pointerdown', (event) => {
+  const options = { passive: true, signal: listeners.signal };
+  window.addEventListener('pointermove', (event) => {
+    if (event.isPrimary && event.pointerType !== 'touch') move(event);
+  }, options);
+  window.addEventListener('touchstart', (event) => {
     previousPoint = undefined;
-    move(event);
-  });
-  canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('pointerleave', () => { previousPoint = undefined; });
-  window.addEventListener('resize', resize);
-  window.addEventListener('keydown', exitOnEscape);
-  mount.append(artwork);
+    if (event.touches.length === 1) move(event.touches[0]);
+  }, options);
+  window.addEventListener('touchmove', (event) => {
+    if (event.touches.length === 1) move(event.touches[0]);
+  }, options);
+  window.addEventListener('resize', resize, options);
+  window.addEventListener('keydown', exitOnEscape, options);
+  mount.append(canvas);
+  if (!reducedMotion.matches) {
+    entrance = canvas.animate([{ opacity: 0 }, { opacity: getComputedStyle(canvas).opacity }], {
+      duration: 650,
+      easing: 'ease-out',
+    });
+  }
   resize();
   return stop;
 }

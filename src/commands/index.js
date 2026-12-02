@@ -1,49 +1,75 @@
-import { getContent } from '../core/content.js';
+import { getContent } from '../content/index.js';
 import { startDemo } from '../artworks/demo.js';
+import { printCommandList } from '../components/terminal/commands.js';
+import { printMarkdown } from '../components/markdown.js';
+import { createProjectTree } from '../components/projects/tree.js';
+
+const pages = [
+  ['новости', 'освещение событий в художественной практике', 'news', 'news.md'],
+  ['инфо', 'основная информация', 'statement', 'statement.md'],
+  ['cv', 'резюме', 'cv', 'cv.md'],
+  ['каталог', 'коммерческое предложение', 'catalog', 'catalog.md'],
+  ['контакт', 'почта и социальные сети', 'contact', 'contact.md'],
+];
+
+const sections = [
+  ['installations', 'инсталляции'],
+  ['performances', 'перформансы'],
+  ['web', 'веб'],
+  ['music', 'музыка'],
+];
+
+const content = getContent('ru');
+const projectGroups = sections.map(([section, title]) => ({
+  title,
+  entries: content.projects
+    .filter(({ path }) => path.startsWith(`projects/${section}/`))
+    .map(({ metadata, body }) => ({
+      name: metadata.command ?? metadata.title,
+      year: metadata.year,
+      route: `${section === 'music' ? 'music' : 'project'}/${metadata.id}`,
+      artwork: metadata.artwork,
+      body,
+    })),
+}));
+const projects = projectGroups.flatMap(({ entries }) => entries);
+
+export const routeCommands = new Map([
+  ...pages.map(([name, , route]) => [route, name]),
+  ...projects.filter(({ artwork }) => !artwork).map(({ name, route }) => [route, name]),
+]);
+
+const publicCommands = ['новости', 'инфо', 'cv', 'проекты', 'каталог', 'контакт', 'очистить'];
 
 export function registerCommands(registry, site) {
-  const projectCommands = new Map([
-    ['the-bridge', 'мост'],
-    ['non-zero-sum-game', 'игра с ненулевой суммой'],
-  ]);
-
-  registry.register('меню', 'список команд', ({ output, signal }) => {
-    return output.commands(['главная', 'cv', 'архив проектов', 'демо', 'очистить'], signal);
+  registry.register('команды', 'список команд', ({ output, signal }) => {
+    const commands = new Map(registry.entries().map((entry) => [entry.name, entry]));
+    return printCommandList(output, publicCommands.map((name) => commands.get(name)), signal);
   });
 
-  registry.register('архив проектов', 'список проектов', async ({ output, signal }) => {
-    const { projects } = getContent('ru');
-    const names = projects.map(({ metadata }) => projectCommands.get(metadata.id)).filter(Boolean);
-    if (names.length) await output.commands(names, signal);
-    else await output.text('Архив пока пуст.', signal);
-  });
-
-  registry.register('главная', 'артист-стейтмент', async ({ output, signal }) => {
-    site.navigate('statement');
-    const doc = getContent('ru').statement;
-    if (doc) await output.markdown(doc.body, signal);
-  });
-
-  registry.register('cv', 'резюме', async ({ output, signal }) => {
-    site.navigate('cv');
-    const doc = getContent('ru').cv;
-    if (doc) await output.markdown(doc.body, signal);
-    else await output.text('Файл CV пока не создан.', signal);
-  });
-
-  for (const [id, command] of projectCommands) {
-    registry.register(command, `проект ${id}`, async ({ output, signal }) => {
-      const project = getContent('ru').project(id);
-      if (!project) return output.text('Проект пока не найден.', signal);
-      site.navigate(`project/${id}`);
-      await output.markdown(project.body, signal);
+  for (const [command, description, route, file] of pages) {
+    registry.register(command, description, async ({ output, signal }) => {
+      const doc = content.documents.find(({ path }) => path === file);
+      if (!doc) return output.text('Страница пока недоступна.', signal);
+      site.navigate(route);
+      await printMarkdown(output, doc.body, signal);
     });
   }
 
-  registry.register('очистить', 'очистить терминал', async () => {
+  registry.register('проекты', 'портфолио и документация', ({ output, signal }) =>
+    printMarkdown(output, createProjectTree(projectGroups).outerHTML, signal),
+  );
+
+  for (const { name, route, artwork, body } of projects) {
+    registry.register(name, '', async ({ output, signal }) => {
+      if (!artwork) site.navigate(route);
+      if (body.trim()) await printMarkdown(output, body, signal);
+      if (artwork === 'demo' && !signal?.aborted) site.startArtwork(startDemo);
+    });
+  }
+
+  registry.register('очистить', 'очищает командную строку', async () => {
     site.clear();
     site.navigate('');
   });
-
-  registry.register('демо', 'тест Canvas', async () => site.startArtwork(startDemo));
 }

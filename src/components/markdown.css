@@ -1,0 +1,7 @@
+.markdown h1, .markdown h2, .markdown h3 { font-size: 1em; line-height: 1.55; margin: 1em 0 .3em; font-weight: 700; }
+.markdown h1 { letter-spacing: .065em; }
+.markdown p { margin: .4em 0 .9em; }
+.markdown a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.markdown blockquote { border-left: 2px solid #111; margin-left: 0; padding-left: 1em; }
+.markdown code { font-family: inherit; background: #f1f1f1; padding: .05em .2em; }
+.markdown pre { overflow-x: auto; padding: 1em; background: #f7f7f7; }

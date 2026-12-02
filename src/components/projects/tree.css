@@ -1,0 +1,3 @@
+.project-tree, .project-tree ul { list-style: none; padding: 0; margin: 0; }
+.project-tree-line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+.project-tree-branch { white-space: pre; }
