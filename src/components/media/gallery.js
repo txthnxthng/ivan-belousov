@@ -1,11 +1,15 @@
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
+import { asset } from '../../content/assets.js';
+import { createPagination } from '../terminal/pagination.js';
 import { printPhoto } from './photo.js';
 
-function arrow(symbol, label) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = `[ ${symbol} ]`;
-  button.setAttribute('aria-label', label);
-  return button;
+export function galleryPhotos(markdown) {
+  const slides = DOMPurify.sanitize(marked.parse(markdown), { RETURN_DOM_FRAGMENT: true });
+  return Array.from(slides.querySelectorAll('img[src]'), (image) => ({
+    src: asset(image.getAttribute('src')),
+    alt: image.alt,
+  }));
 }
 
 function createGallery(photos) {
@@ -17,18 +21,16 @@ function createGallery(photos) {
   frame.className = 'gallery-frame';
   frame.hidden = true;
 
-  const controls = document.createElement('figcaption');
-  controls.className = 'gallery-controls';
-  controls.hidden = true;
-  const previous = arrow('←', 'Предыдущее фото');
-  const next = arrow('→', 'Следующее фото');
-  const counter = document.createElement('output');
-  counter.setAttribute('aria-label', 'Номер фото');
-  controls.append(previous, counter, next);
+  const { controls, previous, next, setPosition } = createPagination({
+    previousLabel: 'Предыдущее фото',
+    nextLabel: 'Следующее фото',
+    counterLabel: 'Номер фото',
+    tag: 'figcaption',
+  });
+  controls.classList.add('gallery-controls');
   element.append(frame, controls);
 
   const images = [];
-  const digits = Math.max(2, String(photos.length).length);
   let current = 0;
 
   function show(index) {
@@ -42,21 +44,13 @@ function createGallery(photos) {
       images[current] = image;
     }
     frame.replaceChildren(image);
-    counter.value = `${String(current + 1).padStart(digits, '0')}/${String(photos.length).padStart(digits, '0')}`;
+    setPosition(current + 1, photos.length);
     return image;
   }
 
   previous.disabled = next.disabled = photos.length < 2;
   previous.addEventListener('click', () => show(current - 1));
   next.addEventListener('click', () => show(current + 1));
-  element.addEventListener('keydown', (event) => {
-    if (photos.length < 2) return;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      show(current + (event.key === 'ArrowLeft' ? -1 : 1));
-    }
-  });
-
   return { element, frame, controls, image: show(0) };
 }
 

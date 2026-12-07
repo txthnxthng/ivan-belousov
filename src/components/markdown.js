@@ -2,7 +2,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { typeText } from '../core/output.js';
 import { asset } from '../content/assets.js';
-import { printGallery } from './media/gallery.js';
+import { galleryPhotos, printGallery } from './media/gallery.js';
 import { wrapPhoto, printPhoto } from './media/photo.js';
 import { createVideoPlayer } from './media/video.js';
 import './markdown.css';
@@ -59,13 +59,7 @@ export async function printMarkdown(output, raw, signal) {
       if (end !== -1) {
         await flush();
         if (signal?.aborted) return;
-        const slides = DOMPurify.sanitize(marked.parse(lines.slice(index + 1, end).join('\n')), {
-          RETURN_DOM_FRAGMENT: true,
-        });
-        const photos = Array.from(slides.querySelectorAll('img[src]'), (image) => ({
-          src: asset(image.getAttribute('src')),
-          alt: image.alt,
-        }));
+        const photos = galleryPhotos(lines.slice(index + 1, end).join('\n'));
         await printGallery(output, photos, signal);
         if (signal?.aborted) return;
         index = end;
