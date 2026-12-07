@@ -1,5 +1,6 @@
 import { getContent } from '../content/index.js';
 import { startDemo } from '../artworks/demo.js';
+import { printChronicles } from '../artworks/ramps/chronicles.js';
 import { printCommandList } from '../components/terminal/commands.js';
 import { printMarkdown } from '../components/markdown.js';
 import { createProjectTree } from '../components/projects/tree.js';
@@ -24,6 +25,7 @@ const projectGroups = sections.map(([section, title]) => ({
   title,
   entries: content.projects
     .filter(({ path }) => path.startsWith(`projects/${section}/`))
+    .sort((a, b) => (b.metadata.year ?? 0) - (a.metadata.year ?? 0))
     .map(({ metadata, body }) => ({
       name: metadata.command ?? metadata.title,
       year: metadata.year,
@@ -67,6 +69,10 @@ export function registerCommands(registry, site) {
       if (artwork === 'demo' && !signal?.aborted) site.startArtwork(startDemo);
     });
   }
+
+  registry.register('хроники', 'воспоминания из проекта «Рампы»', ({ output, signal }) =>
+    printChronicles(output, site, content.project('ramps')?.body ?? '', signal),
+  );
 
   registry.register('очистить', 'очищает командную строку', async () => {
     site.clear();
