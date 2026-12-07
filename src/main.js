@@ -107,6 +107,8 @@ async function submit(raw, record = true) {
   currentJob?.abort();
   const job = new AbortController();
   currentJob = job;
+  // Dismiss the software keyboard even for commands that finish immediately.
+  if (!desktop.matches) input.blur();
   form.hidden = true;
   artworkStop?.();
   if (record) {

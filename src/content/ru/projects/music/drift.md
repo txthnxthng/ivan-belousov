@@ -1,6 +1,7 @@
 ---
 id: drift
 title: дрейф
+year: 2026
 order: 3
 ---
 # дрейф

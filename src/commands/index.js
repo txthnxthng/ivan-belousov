@@ -24,6 +24,7 @@ const projectGroups = sections.map(([section, title]) => ({
   title,
   entries: content.projects
     .filter(({ path }) => path.startsWith(`projects/${section}/`))
+    .sort((a, b) => (b.metadata.year ?? 0) - (a.metadata.year ?? 0))
     .map(({ metadata, body }) => ({
       name: metadata.command ?? metadata.title,
       year: metadata.year,
