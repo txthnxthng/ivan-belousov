@@ -1,4 +1,5 @@
 import { typeText } from '../../core/output.js';
+import { createShellLabel } from './prompt.js';
 import './commands.css';
 
 export function commandButton(command) {
@@ -6,51 +7,58 @@ export function commandButton(command) {
   button.type = 'button';
   button.className = 'terminal-command';
   button.dataset.command = command;
+  button.setAttribute('aria-label', command);
   button.textContent = command;
   return button;
 }
 
-export function printCommand(output, raw) {
+export function printCommand(output, raw, signal) {
   const line = document.createElement('div');
   line.className = 'command-history';
-  line.append('> ', commandButton(raw));
+  const button = commandButton(raw);
+  button.textContent = '';
+  line.append(createShellLabel(), button);
   output.append(line);
-  return line;
+  const step = Math.max(2, Math.ceil(raw.length / 32));
+  const printed = typeText(button, raw, signal, 7, step).then(() => { button.textContent = raw; });
+  return { line, printed };
+}
+
+function commandRow({ name, description }) {
+  const row = document.createElement('li');
+  row.append(commandButton(name));
+
+  if (description) {
+    const detail = document.createElement('span');
+    row.className = 'command-row';
+    detail.className = 'command-description';
+    detail.textContent = description;
+    row.append(detail);
+  }
+  return row;
+}
+
+export function createCommandList(entries = []) {
+  const list = document.createElement('ul');
+  list.className = 'terminal-output command-list';
+  for (const entry of entries) list.append(commandRow(entry));
+  return list;
 }
 
 export async function printCommandList(output, entries, signal) {
   if (signal?.aborted) return;
-  const list = document.createElement('ul');
-  list.className = 'terminal-output command-list';
+  const list = createCommandList();
   output.append(list);
-  for (const { name, description } of entries) {
-    const item = document.createElement('li');
-    const button = commandButton(name);
-    button.textContent = '';
-    button.setAttribute('aria-label', name);
-    const cursor = document.createElement('span');
-    cursor.className = 'block-cursor';
-    cursor.setAttribute('aria-hidden', 'true');
-    cursor.textContent = ' ';
-    const label = document.createElement('span');
-    label.append(button, cursor);
-    item.append(label);
-    const descriptionText = document.createTextNode('');
-    if (description) {
-      const detail = document.createElement('span');
-      item.className = 'command-row';
-      detail.className = 'command-description';
-      detail.append(descriptionText);
-      item.append(detail);
-    }
-    list.append(item);
-    for (const [node, value] of [[button, name], [descriptionText, description]]) {
-      if (!value || signal?.aborted) break;
-      node.after(cursor);
-      await typeText(node, value, signal, 7);
-      node.textContent = value;
-    }
-    cursor.remove();
+
+  for (const entry of entries) {
     if (signal?.aborted) return;
+    const row = commandRow(entry);
+    const parts = Array.from(row.children, (node) => {
+      const value = node.textContent;
+      node.textContent = '';
+      return { node, value };
+    });
+    list.append(row);
+    for (const { node, value } of parts) await typeText(node, value, signal, 7);
   }
 }

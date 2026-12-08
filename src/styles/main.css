@@ -16,10 +16,13 @@
 
 :root {
   --page-gutter: clamp(18px, 4vw, 54px);
+  --terminal-scroll-ahead: 200vh;
   --terminal-link-color: #5555ff;
   --terminal-command-color: #008000;
   --terminal-emphasis-color: #aa00aa;
   --terminal-muted-color: #6b737d;
+  --cursor-fade-duration: .8s;
+  --terminal-hint-opacity: .6;
   --terminal-hover-color: rgb(85 85 255 / .06);
   font-family: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', ui-monospace, monospace;
   font-weight: 300;
@@ -40,38 +43,48 @@ a[href]:hover, .terminal-command:hover { background-color: var(--terminal-hover-
   isolation: isolate;
   min-height: 100vh;
   padding: var(--page-gutter);
-  padding-bottom: calc(var(--page-gutter) + var(--terminal-footer-height, 54px) + var(--terminal-scroll-ahead, 0px));
-  padding-top: clamp(30px, 8vh, 90px);
+  padding-bottom: calc(var(--page-gutter) + var(--terminal-footer-height, 54px) + var(--terminal-scroll-ahead));
+  --terminal-top-inset: clamp(30px, 8vh, 90px);
+  padding-top: var(--terminal-top-inset);
   font-size: clamp(14px, 1.15vw, 17px);
   line-height: 1.55;
 }
-#app:has(#prompt[hidden], #history [aria-busy="true"]) { --terminal-scroll-ahead: 200vh; }
 #history { max-width: min(980px, 100%); overflow-wrap: anywhere; }
 .terminal-output { max-width: 900px; margin: .4em 0 1.25em; }
 .terminal-output.plain { white-space: pre-wrap; overflow-wrap: anywhere; }
-#prompt { display: flex; align-items: baseline; gap: .7ch; width: 100%; max-width: 980px; margin: 1.1em 0; cursor: text; }
+#prompt { --prompt-block-margin: 1.1em; max-width: 980px; min-block-size: 1.55em; margin: var(--prompt-block-margin) 0; overflow-anchor: none; }
 #prompt[hidden] { display: none; }
-#app.is-mobile-typing #prompt {
-  position: fixed;
-  top: var(--terminal-viewport-top, 0px);
-  inset-inline: 0;
-  z-index: 1;
-  width: auto;
-  max-width: none;
-  margin: 0;
-  padding: calc(.65em + env(safe-area-inset-top, 0px)) var(--page-gutter) .65em;
-  background: var(--terminal-prompt-background, #fff);
-}
+.prompt-line { --shell-gap: .7ch; cursor: text; }
+#visual-input .shell-label { margin-inline-end: var(--shell-gap); }
+#prompt.is-printing-label #visual-input > :not(.shell-label) { visibility: hidden; }
+#app.is-mobile-typing #prompt { scroll-margin-top: calc(var(--terminal-top-inset) + var(--prompt-block-margin)); }
 #app.is-mobile-typing #real-input { font-size: max(1em, 16px); }
-.prompt-sign { flex-shrink: 0; }
-.input-shell { min-width: 0; flex: 1; position: relative; }
-#visual-input { min-height: 1.55em; white-space: pre; overflow: hidden; text-overflow: clip; pointer-events: none; }
-#real-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0; font: inherit; color: transparent; background: transparent; border: 0; outline: 0; caret-color: transparent; -webkit-text-fill-color: transparent; }
+.input-shell { position: relative; }
+#visual-input { min-height: 1.55em; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+#real-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; padding-inline-start: calc(var(--shell-label-width, 0ch) + var(--shell-gap)); margin: 0; font: inherit; color: transparent; background: transparent; border: 0; outline: 0; caret-color: transparent; -webkit-text-fill-color: transparent; }
 #real-input::selection { background: transparent; }
-.block-cursor { display: inline-block; min-width: 1ch; line-height: 1.2; color: #fff; background: #101010; vertical-align: baseline; animation: breathe-block 1.6s ease-in-out infinite; }
+@media (pointer: fine) {
+  #prompt.is-input-offscreen #real-input {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.block-cursor { display: inline-block; min-width: 1ch; line-height: 1.2; color: #fff; background: #101010; vertical-align: baseline; white-space: pre; pointer-events: none; user-select: none; animation: breathe-block calc(2 * var(--cursor-fade-duration)) ease-in-out infinite; }
+.typing-cursor { animation: none; }
+#visual-input:has(#input-hint .typing-cursor) #cursor { visibility: hidden; }
+#app:has(#history .typing-cursor) #cursor { animation: none; color: inherit; background: transparent; }
 @keyframes breathe-block { 0%, 100% { opacity: 1; } 50% { opacity: .12; } }
-#input-hint { color: var(--terminal-muted-color); margin-left: .25ch; white-space: normal; }
-#input-hint .terminal-command { position: relative; z-index: 2; pointer-events: auto; white-space: nowrap; }
+#input-hint { position: relative; z-index: 2; color: var(--terminal-muted-color); white-space: normal; opacity: var(--terminal-hint-opacity); }
+@media (prefers-reduced-motion: no-preference) {
+  #input-hint.is-fading { animation: fade-input-hint var(--cursor-fade-duration) ease-in-out both; }
+}
+@keyframes fade-input-hint { to { opacity: 0; } }
+#input-hint .terminal-command { pointer-events: auto; white-space: nowrap; }
 .terminal-artwork { position: fixed; inset: 0; z-index: -1; display: block; width: 100%; height: 100%; opacity: .25; pointer-events: none; }
-@media (max-width: 600px) { :root { --page-gutter: 16px; } #app { font-size: 14px; padding-top: 40px; } #real-input { font-size: 16px; } }
+@media (max-width: 600px) { :root { --page-gutter: 16px; } #app { --terminal-top-inset: 40px; font-size: 14px; } #real-input { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .block-cursor { animation: none; } }

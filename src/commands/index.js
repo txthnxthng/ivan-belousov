@@ -53,8 +53,8 @@ function withProjectYear(body, year) {
 
 export function registerCommands(registry, site) {
   registry.register('команды', 'список команд', ({ output, signal }) => {
-    const commands = new Map(registry.entries().map((entry) => [entry.name, entry]));
-    return printCommandList(output, publicCommands.map((name) => commands.get(name)), signal);
+    site.hidePromptMenu();
+    return printCommandList(output, menu, signal);
   });
 
   for (const [command, description, route, file] of pages) {
@@ -83,7 +83,11 @@ export function registerCommands(registry, site) {
   );
 
   registry.register('очистить', 'очищает командную строку', async () => {
-    site.clear();
+    site.clear({ showHint: true });
     site.navigate('');
   });
+
+  const commands = new Map(registry.entries().map((entry) => [entry.name, entry]));
+  const menu = publicCommands.map((name) => commands.get(name));
+  return menu;
 }

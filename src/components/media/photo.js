@@ -1,3 +1,4 @@
+import { createBlockCursor } from '../../core/output.js';
 import './media.css';
 
 export function wrapPhoto(image) {
@@ -17,10 +18,8 @@ export async function printPhoto(image, frame, signal) {
   frame.hidden = false;
   if (!loaded || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const cursor = document.createElement('span');
-  cursor.className = 'block-cursor photo-cursor';
-  cursor.setAttribute('aria-hidden', 'true');
-  cursor.textContent = ' ';
+  const cursor = createBlockCursor();
+  cursor.classList.add('photo-cursor');
   frame.append(cursor);
 
   const rows = Math.max(1, Math.ceil(image.offsetHeight / 10));

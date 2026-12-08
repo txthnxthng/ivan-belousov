@@ -75,7 +75,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #app, #app :where(a, .terminal-command, h1, h2, h3, h4, h5, h6, b, strong, th, #input-hint, .command-description, .ramps-shell-host, .ramps-shell-directory, .ramps-memory time) {
+  #app, #app :where(a, .terminal-command, h1, h2, h3, h4, h5, h6, b, strong, th, #input-hint, .command-description, .shell-user, .shell-directory, .ramps-shell-host, .ramps-shell-directory, .ramps-memory time) {
     transition: color 260ms ease-in-out;
   }
 
@@ -83,7 +83,7 @@
     transition: color 260ms ease-in-out, background-color 260ms ease-in-out, border-color 260ms ease-in-out;
   }
 
-  #prompt, .ramps-chronicles { transition: background-color 260ms ease-in-out; }
+  .prompt-line, .ramps-chronicles { transition: background-color 260ms ease-in-out; }
   .pagination-controls { transition: border-color 260ms ease-in-out; }
 }
 
