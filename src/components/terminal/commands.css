@@ -1,5 +1,23 @@
-.command-history { white-space: pre-wrap; overflow-wrap: anywhere; margin: 1.2em 0 .5em; }
+.shell-label { flex: 0 0 auto; white-space: nowrap; }
+.shell-user { color: var(--terminal-command-color); }
+.shell-directory { color: var(--terminal-link-color); }
+.command-history { display: flex; align-items: baseline; gap: .7ch; margin: 1.2em 0 .5em; }
+.command-history .terminal-command { min-width: 0; white-space: pre-wrap; }
 .command-list { list-style: none; padding: 0; }
+#prompt-command-menu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+#prompt-command-menu > div { min-height: 0; overflow: hidden; }
+#prompt-command-menu.is-visible { grid-template-rows: 1fr; opacity: var(--terminal-hint-opacity); }
+@media (prefers-reduced-motion: no-preference) {
+  #prompt-command-menu {
+    transition: opacity var(--cursor-fade-duration) ease-in-out, grid-template-rows 0s var(--cursor-fade-duration);
+  }
+  #prompt-command-menu.is-visible { transition-delay: 0s; }
+}
 .command-row { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 1ch; align-items: baseline; }
-.command-description { color: #555; }
-.terminal-command { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.command-row > .terminal-command { justify-self: start; }
+.command-description { color: var(--terminal-muted-color); }
+.terminal-command { border: 0; padding: 0; background: none; color: var(--terminal-command-color); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }

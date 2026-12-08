@@ -1,0 +1,12 @@
+.terminal-progress { position: relative; width: max-content; white-space: nowrap; }
+.terminal-progress-marker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1ch;
+  background: var(--terminal-prompt-background, #fff);
+  color: var(--terminal-command-color);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-progress-marker { animation: terminal-progress 1.25s steps(8) infinite; }
+}
+@keyframes terminal-progress { to { transform: translateX(8ch); } }

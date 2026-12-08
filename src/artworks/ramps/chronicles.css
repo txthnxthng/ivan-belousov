@@ -1,4 +1,12 @@
-#app.ramps-chronicles-active { color: #fff; }
+#app.ramps-chronicles-active {
+  --terminal-link-color: #55ffff;
+  --terminal-command-color: #55ff55;
+  --terminal-emphasis-color: #ff55ff;
+  --terminal-muted-color: #c0c7ce;
+  --terminal-hover-color: rgb(255 255 255 / .14);
+  --terminal-prompt-background: #14171a;
+  color: #fff;
+}
 
 .ramps-chronicles-backdrop {
   position: fixed;
@@ -25,8 +33,6 @@
 }
 
 .ramps-chronicles {
-  --ramps-host-color: #32672b;
-  --ramps-directory-color: #245d90;
   --ramps-time-color: #715410;
   max-width: 68ch;
   padding: clamp(12px, 2vw, 24px);
@@ -36,13 +42,13 @@
 .ramps-chronicles h2 {
   margin: 0 0 1em;
   font-size: inherit;
-  font-weight: normal;
 }
 
 .ramps-chronicles p { margin: .5em 0; }
-.ramps-chronicles .ramps-shell-prompt { margin: 0 0 .8em; font-weight: bold; }
-.ramps-shell-host { color: var(--ramps-host-color); }
-.ramps-shell-directory { color: var(--ramps-directory-color); }
+.ramps-loading { display: block; margin: .5em 0; }
+.ramps-chronicles .ramps-shell-prompt { margin: 0 0 .8em; }
+.ramps-shell-host { color: var(--terminal-command-color); }
+.ramps-shell-directory { color: var(--terminal-link-color); }
 .ramps-memory + .ramps-memory { margin-top: 1em; }
 .ramps-memory p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -56,14 +62,11 @@
 .ramps-chronicles .pagination-controls { margin-top: .75em; border: 0; }
 
 .ramps-chronicles-active .ramps-chronicles {
-  --ramps-host-color: #a8e58f;
-  --ramps-directory-color: #88bcf0;
-  --ramps-time-color: #e8c979;
+  --ramps-time-color: #ffff55;
   background: rgb(8 10 13 / .36);
 }
 .ramps-chronicles-active .pagination-controls { border-color: rgb(255 255 255 / .28); }
 .ramps-chronicles-active .pagination-controls button:hover:not(:disabled) { background: rgb(255 255 255 / .14); }
-.ramps-chronicles-active :is(#input-hint, .command-description) { color: #ddd; }
 .ramps-chronicles-active .block-cursor { background: #fff; color: #101010; }
 
 #app.ramps-chronicles-active ~ #site-footer {
@@ -73,7 +76,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #app, #input-hint, .command-description, .ramps-shell-host, .ramps-shell-directory, .ramps-memory time {
+  #app, #app :where(a, .terminal-command, h1, h2, h3, h4, h5, h6, b, strong, th, #input-hint, .command-description, .shell-user, .shell-directory, .ramps-shell-host, .ramps-shell-directory, .ramps-memory time) {
     transition: color 260ms ease-in-out;
   }
 
@@ -81,7 +84,7 @@
     transition: color 260ms ease-in-out, background-color 260ms ease-in-out, border-color 260ms ease-in-out;
   }
 
-  .ramps-chronicles { transition: background-color 260ms ease-in-out; }
+  .prompt-line, .ramps-chronicles { transition: background-color 260ms ease-in-out; }
   .pagination-controls { transition: border-color 260ms ease-in-out; }
 }
 

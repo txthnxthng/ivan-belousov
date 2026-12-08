@@ -43,10 +43,18 @@ export const routeCommands = new Map([
 
 const publicCommands = ['новости', 'инфо', 'cv', 'проекты', 'каталог', 'контакт', 'очистить'];
 
+function withProjectYear(body, year) {
+  const yearLine = `**Год:** ${year ?? 'не указан'}`;
+  const text = body.trimStart();
+  const title = text.match(/^(?:# |\*\*Название:\*\*)[^\r\n]+/)?.[0];
+  if (!title) return [yearLine, text].filter(Boolean).join('\n\n');
+  return [title, yearLine, text.slice(title.length).trimStart()].filter(Boolean).join('\n\n');
+}
+
 export function registerCommands(registry, site) {
   registry.register('команды', 'список команд', ({ output, signal }) => {
-    const commands = new Map(registry.entries().map((entry) => [entry.name, entry]));
-    return printCommandList(output, publicCommands.map((name) => commands.get(name)), signal);
+    site.hidePromptMenu();
+    return printCommandList(output, menu, signal);
   });
 
   for (const [command, description, route, file] of pages) {
@@ -62,10 +70,10 @@ export function registerCommands(registry, site) {
     printMarkdown(output, createProjectTree(projectGroups).outerHTML, signal),
   );
 
-  for (const { name, route, artwork, body } of projects) {
+  for (const { name, year, route, artwork, body } of projects) {
     registry.register(name, '', async ({ output, signal }) => {
       if (!artwork) site.navigate(route);
-      if (body.trim()) await printMarkdown(output, body, signal);
+      await printMarkdown(output, withProjectYear(body, year), signal);
       if (artwork === 'demo' && !signal?.aborted) site.startArtwork(startDemo);
     });
   }
@@ -75,7 +83,11 @@ export function registerCommands(registry, site) {
   );
 
   registry.register('очистить', 'очищает командную строку', async () => {
-    site.clear();
+    site.clear({ showHint: true });
     site.navigate('');
   });
+
+  const commands = new Map(registry.entries().map((entry) => [entry.name, entry]));
+  const menu = publicCommands.map((name) => commands.get(name));
+  return menu;
 }
