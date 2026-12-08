@@ -36,12 +36,33 @@ body { background: #fff; }
 a { color: var(--terminal-link-color); }
 a[href]:hover, .terminal-command:hover { background-color: var(--terminal-hover-color); }
 :where(a[href], .terminal-command, .pagination-controls button):focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
-#app { isolation: isolate; min-height: 100vh; padding: var(--page-gutter); padding-bottom: calc(var(--page-gutter) + var(--terminal-footer-height, 54px)); padding-top: clamp(30px, 8vh, 90px); font-size: clamp(14px, 1.15vw, 17px); line-height: 1.55; }
+#app {
+  isolation: isolate;
+  min-height: 100vh;
+  padding: var(--page-gutter);
+  padding-bottom: calc(var(--page-gutter) + var(--terminal-footer-height, 54px) + var(--terminal-scroll-ahead, 0px));
+  padding-top: clamp(30px, 8vh, 90px);
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.55;
+}
+#app:has(#prompt[hidden], #history [aria-busy="true"]) { --terminal-scroll-ahead: 200vh; }
 #history { max-width: min(980px, 100%); overflow-wrap: anywhere; }
 .terminal-output { max-width: 900px; margin: .4em 0 1.25em; }
 .terminal-output.plain { white-space: pre-wrap; overflow-wrap: anywhere; }
 #prompt { display: flex; align-items: baseline; gap: .7ch; width: 100%; max-width: 980px; margin: 1.1em 0; cursor: text; }
 #prompt[hidden] { display: none; }
+#app.is-mobile-typing #prompt {
+  position: fixed;
+  top: var(--terminal-viewport-top, 0px);
+  inset-inline: 0;
+  z-index: 1;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: calc(.65em + env(safe-area-inset-top, 0px)) var(--page-gutter) .65em;
+  background: var(--terminal-prompt-background, #fff);
+}
+#app.is-mobile-typing #real-input { font-size: max(1em, 16px); }
 .prompt-sign { flex-shrink: 0; }
 .input-shell { min-width: 0; flex: 1; position: relative; }
 #visual-input { min-height: 1.55em; white-space: pre; overflow: hidden; text-overflow: clip; pointer-events: none; }

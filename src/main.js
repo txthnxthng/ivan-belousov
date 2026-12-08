@@ -27,6 +27,9 @@ const output = new Output(historyElement);
 const registry = new CommandRegistry();
 const commandHistory = [];
 const desktop = window.matchMedia('(pointer: fine)');
+const viewport = window.visualViewport;
+let viewportBeforeTyping;
+let tapStartedWithInputFocus;
 let historyPosition = 0;
 let currentJob = null;
 let initialScrollTimer;
@@ -44,7 +47,7 @@ const site = {
     artworkStop?.();
     artworkStop = start(app, () => {
       artworkStop = null;
-      if (!form.hidden) input.focus({ preventScroll: true });
+      if (desktop.matches && !form.hidden) input.focus({ preventScroll: true });
     });
   },
 };
@@ -72,19 +75,68 @@ input.addEventListener('compositionend', submitCompleteCommand);
 input.addEventListener('click', drawInput);
 input.addEventListener('keyup', drawInput);
 input.addEventListener('select', drawInput);
+function syncDockedPrompt() {
+  if (!viewportBeforeTyping) return;
+  app.style.setProperty('--terminal-viewport-top', `${Math.max(0, viewport.offsetTop)}px`);
+  if (Math.abs(viewport.width - viewportBeforeTyping.width) > 1) return;
+
+  // Android can hide the software keyboard without blurring the input.
+  const heightLost = viewportBeforeTyping.height - viewport.height;
+  if (heightLost >= 120) viewportBeforeTyping.keyboardOpened = true;
+  else if (viewportBeforeTyping.keyboardOpened && heightLost < 100) input.blur();
+}
+
+function dockPrompt() {
+  if (desktop.matches || app.classList.contains('is-mobile-typing')) return;
+  if (viewport) viewportBeforeTyping = { width: viewport.width, height: viewport.height, keyboardOpened: false };
+  app.classList.add('is-mobile-typing');
+  syncDockedPrompt();
+}
+
+hint.addEventListener('mousedown', (event) => {
+  // Keep the dock in place until the command button receives its click.
+  if (!desktop.matches && document.activeElement === input) event.preventDefault();
+});
+input.addEventListener('focus', dockPrompt);
+input.addEventListener('blur', () => {
+  viewportBeforeTyping = undefined;
+  app.classList.remove('is-mobile-typing');
+});
+viewport?.addEventListener('resize', syncDockedPrompt);
+viewport?.addEventListener('scroll', syncDockedPrompt);
+
+app.addEventListener('pointerdown', (event) => {
+  // Remember focus before the browser moves it as part of the tap.
+  if (!desktop.matches && event.isPrimary) tapStartedWithInputFocus = document.activeElement === input;
+});
+app.addEventListener('pointercancel', () => {
+  tapStartedWithInputFocus = undefined;
+});
 app.addEventListener('click', (event) => {
+  const mobile = !desktop.matches;
+  const wasTyping = tapStartedWithInputFocus ?? (document.activeElement === input);
+  tapStartedWithInputFocus = undefined;
   const button = event.target.closest('button[data-command]');
   if (button) {
     void submit(button.dataset.command);
     return;
   }
-  if (event.target.closest('a, button, input, textarea, select, video, audio, iframe, .terminal-gallery, [contenteditable]')) return;
-  if (window.getSelection()?.toString()) return;
+  if (form.hidden || window.getSelection()?.toString()) return;
+  if (mobile && wasTyping) {
+    input.blur();
+    return;
+  }
 
-  if (form.hidden) return;
-  // Mobile browsers need focus during the tap to open the software keyboard.
-  input.focus();
-  form.scrollIntoView({ block: 'nearest' });
+  const control = event.target.closest('a, button, input, textarea, select, video, audio, iframe, [contenteditable]');
+  if (control && (!mobile || control !== input)) return;
+  if (mobile) {
+    // Dock before focusing, within the tap that opens the software keyboard.
+    dockPrompt();
+    input.focus({ preventScroll: true });
+  } else if (!event.target.closest('.terminal-gallery')) {
+    input.focus();
+    form.scrollIntoView({ block: 'nearest' });
+  }
 });
 
 function showPrompt() {
@@ -117,15 +169,14 @@ async function submit(raw, record = true) {
     const commandLine = printCommand(output, value);
     initialScrollTimer = setTimeout(() => {
       if (job.signal.aborted || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const viewport = window.visualViewport;
       const middle = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
       const distance = commandLine.getBoundingClientRect().bottom - middle;
       if (distance <= 0) return;
 
-      // Leave enough space below short output for its start to reach the middle.
+      // Keep short output centered after the temporary scroll space is removed.
       const target = window.scrollY + distance;
       const requiredHeight = Math.ceil(target + document.documentElement.clientHeight);
-      if (requiredHeight > document.documentElement.scrollHeight) app.style.minHeight = `${requiredHeight}px`;
+      if (requiredHeight > (parseFloat(app.style.minHeight) || 0)) app.style.minHeight = `${requiredHeight}px`;
       window.scrollTo({ top: target, behavior: 'smooth' });
     }, 180);
   }
