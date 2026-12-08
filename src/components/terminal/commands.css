@@ -1,5 +1,5 @@
 .command-history { white-space: pre-wrap; overflow-wrap: anywhere; margin: 1.2em 0 .5em; }
 .command-list { list-style: none; padding: 0; }
 .command-row { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 1ch; align-items: baseline; }
-.command-description { color: #555; }
-.terminal-command { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.command-description { color: var(--terminal-muted-color); }
+.terminal-command { border: 0; padding: 0; background: none; color: var(--terminal-command-color); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }

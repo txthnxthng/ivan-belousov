@@ -11,7 +11,7 @@ app.innerHTML = `
   <form id="prompt" autocomplete="off">
     <span aria-hidden="true" class="prompt-sign">&gt;</span>
     <div class="input-shell">
-      <div id="visual-input"><span id="before" aria-hidden="true"></span><span id="cursor" class="block-cursor" aria-hidden="true"> </span><span id="after" aria-hidden="true"></span><span id="input-hint">навигация по сайту осуществляется с помощью интерфейса командной строки. для ознакомления с функционалом введите слово "<button class="terminal-command" type="button" data-command="команды">команды</button>"</span></div>
+      <div id="visual-input"><span id="before" aria-hidden="true"></span><span id="cursor" class="block-cursor" aria-hidden="true"> </span><span id="after" aria-hidden="true"></span><span id="input-hint">навигация по сайту осуществляется с помощью интерфейса командной строки. для ознакомления с функционалом введите слово <button class="terminal-command" type="button" data-command="команды">"команды"</button></span></div>
       <input id="real-input" aria-label="Terminal command" aria-describedby="input-hint" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" />
     </div>
   </form>`;

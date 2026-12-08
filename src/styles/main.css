@@ -1,8 +1,41 @@
-:root { --page-gutter: clamp(18px, 4vw, 54px); font-family: 'Courier New', Courier, monospace; color: #101010; background: #fff; font-synthesis: none; }
+@font-face {
+  font-family: 'Cascadia Mono';
+  src: url('/fonts/CascadiaMono-Light.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cascadia Mono';
+  src: url('/fonts/CascadiaMono-LightItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+}
+
+:root {
+  --page-gutter: clamp(18px, 4vw, 54px);
+  --terminal-link-color: #5555ff;
+  --terminal-command-color: #008000;
+  --terminal-emphasis-color: #aa00aa;
+  --terminal-muted-color: #6b737d;
+  --terminal-hover-color: rgb(85 85 255 / .06);
+  font-family: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', ui-monospace, monospace;
+  font-weight: 300;
+  color: #101010;
+  background: #fff;
+  font-synthesis: none;
+}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { min-height: 100%; margin: 0; }
-body { background: #fff; color: #101010; }
+body { background: #fff; }
+:where(h1, h2, h3, h4, h5, h6, b, strong, th) { font-weight: inherit; color: var(--terminal-emphasis-color); }
+:where(a, u, ins, abbr[title]) { text-decoration: none; }
+a { color: var(--terminal-link-color); }
+a[href]:hover, .terminal-command:hover { background-color: var(--terminal-hover-color); }
+:where(a[href], .terminal-command, .pagination-controls button):focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 #app { isolation: isolate; min-height: 100vh; padding: var(--page-gutter); padding-bottom: calc(var(--page-gutter) + var(--terminal-footer-height, 54px)); padding-top: clamp(30px, 8vh, 90px); font-size: clamp(14px, 1.15vw, 17px); line-height: 1.55; }
 #history { max-width: min(980px, 100%); overflow-wrap: anywhere; }
 .terminal-output { max-width: 900px; margin: .4em 0 1.25em; }
@@ -16,8 +49,8 @@ body { background: #fff; color: #101010; }
 #real-input::selection { background: transparent; }
 .block-cursor { display: inline-block; min-width: 1ch; line-height: 1.2; color: #fff; background: #101010; vertical-align: baseline; animation: breathe-block 1.6s ease-in-out infinite; }
 @keyframes breathe-block { 0%, 100% { opacity: 1; } 50% { opacity: .12; } }
-#input-hint { color: #b7b7b7; margin-left: .25ch; white-space: normal; }
-#input-hint .terminal-command { position: relative; z-index: 2; pointer-events: auto; }
+#input-hint { color: var(--terminal-muted-color); margin-left: .25ch; white-space: normal; }
+#input-hint .terminal-command { position: relative; z-index: 2; pointer-events: auto; white-space: nowrap; }
 .terminal-artwork { position: fixed; inset: 0; z-index: -1; display: block; width: 100%; height: 100%; opacity: .25; pointer-events: none; }
 @media (max-width: 600px) { :root { --page-gutter: 16px; } #app { font-size: 14px; padding-top: 40px; } #real-input { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .block-cursor { animation: none; } }
