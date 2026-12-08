@@ -1,13 +1,13 @@
 import { typeText } from '../../core/output.js';
 import { galleryPhotos } from '../../components/media/gallery.js';
 import { createPagination } from '../../components/terminal/pagination.js';
+import { createLoadingStatus } from '../../components/terminal/progress.js';
 import { startSlideshow } from './slideshow.js';
 import './chronicles.css';
 
 const endpoint = 'https://script.google.com/macros/s/AKfycbwsUaw6tIGjPagntRvU6QShEWFagG4vBE1qC2X_bVqiuY1Q7lzd_GD1DddpGA8ElnYusw/exec';
 const requestLimit = 50;
 const pageSize = 5;
-const loading = 'Загружаем воспоминания…';
 const formatDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 
 async function loadMemories(signal) {
@@ -55,9 +55,8 @@ export async function printChronicles(output, site, projectMarkdown, signal) {
 
   const title = document.createElement('h2');
   title.textContent = 'Хроники технологий и медиа';
-  const status = document.createElement('p');
-  status.setAttribute('role', 'status');
-  status.textContent = loading;
+  const status = createLoadingStatus('Loading memories...');
+  status.className = 'ramps-loading';
   const list = document.createElement('div');
   list.className = 'ramps-memories';
   const { controls, previous, next, setPosition } = createPagination({
@@ -65,40 +64,54 @@ export async function printChronicles(output, site, projectMarkdown, signal) {
     nextLabel: 'Следующая страница хроник',
     counterLabel: 'Страница хроник',
   });
-  panel.append(prompt, title, status, list, controls);
+  const download = document.createElement('p');
+  download.hidden = true;
+  const link = document.createElement('a');
+  link.href = 'https://txthnxthng.itch.io/ramps';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'Скачать и запустить виртуальное пространство «Рампы»';
+  download.append(link);
+  panel.append(prompt, title, status, list, controls, download);
   output.append(panel);
 
   let printing;
+  function stopPanel() {
+    if (session.signal.aborted) return;
+    session.abort();
+    printing?.abort();
+    list.setAttribute('aria-busy', 'false');
+    previous.disabled = next.disabled = true;
+    if (status.querySelector('.terminal-progress')) status.textContent = 'Загрузка прервана.';
+  }
+  signal?.addEventListener('abort', stopPanel, { once: true, signal: session.signal });
+
   site.startArtwork((mount, onExit) => {
-    startSlideshow(mount, photos, session.signal);
+    const backdrop = new AbortController();
+    startSlideshow(mount, photos, backdrop.signal);
 
     function stop() {
-      if (session.signal.aborted) return;
-      session.abort();
-      printing?.abort();
-      list.setAttribute('aria-busy', 'false');
-      previous.disabled = next.disabled = true;
-      if (status.textContent === loading) status.textContent = 'Загрузка прервана.';
+      if (backdrop.signal.aborted) return;
+      backdrop.abort();
       onExit();
     }
 
-    signal?.addEventListener('abort', stop, { once: true, signal: session.signal });
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') stop();
-    }, { signal: session.signal });
+    }, { signal: backdrop.signal });
     return stop;
-  });
+  }, { command: 'хроники', onStop: stopPanel });
 
   let memories;
   try {
     memories = await loadMemories(session.signal);
   } catch {
     if (!session.signal.aborted) status.textContent = 'Не удалось загрузить воспоминания.';
-    return;
   }
   if (session.signal.aborted) return;
-  if (!memories.length) {
-    status.textContent = 'Пока записей нет.';
+  if (!memories?.length) {
+    if (memories) status.textContent = 'Пока записей нет.';
+    download.hidden = false;
     return;
   }
 
@@ -136,7 +149,8 @@ export async function printChronicles(output, site, projectMarkdown, signal) {
 
   previous.addEventListener('click', () => void printPage(page - 1, true), { signal: session.signal });
   next.addEventListener('click', () => void printPage(page + 1, true), { signal: session.signal });
-  status.hidden = true;
+  status.textContent = '[OK] Memories loaded.';
   controls.hidden = false;
   await printPage(0);
+  if (!session.signal.aborted) download.hidden = false;
 }

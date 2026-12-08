@@ -45,6 +45,7 @@
 }
 
 .ramps-chronicles p { margin: .5em 0; }
+.ramps-loading { display: block; margin: .5em 0; }
 .ramps-chronicles .ramps-shell-prompt { margin: 0 0 .8em; }
 .ramps-shell-host { color: var(--terminal-command-color); }
 .ramps-shell-directory { color: var(--terminal-link-color); }

@@ -1,5 +1,5 @@
 import { asset } from '../../content/assets.js';
-import './media.css';
+import { printMedia } from './media.js';
 
 function youtubeEmbed(directive) {
   if (!directive) return null;
@@ -38,7 +38,7 @@ export function createVideoPlayer(line) {
     const player = document.createElement('iframe');
     player.src = youtube;
     player.title = 'Видеоплеер YouTube';
-    player.className = 'terminal-media youtube-player';
+    player.className = 'youtube-player';
     player.allowFullscreen = true;
     player.referrerPolicy = 'strict-origin-when-cross-origin';
     return player;
@@ -50,6 +50,31 @@ export function createVideoPlayer(line) {
   player.src = asset(local[1]);
   player.controls = true;
   player.preload = 'metadata';
-  player.className = 'terminal-media';
   return player;
+}
+
+export function wrapVideo(player) {
+  const frame = document.createElement('span');
+  frame.className = 'terminal-media video-frame';
+  frame.hidden = true;
+  player.before(frame);
+  frame.append(player);
+  return frame;
+}
+
+export function printVideo(player, frame, signal) {
+  if (signal.aborted) return;
+  frame.hidden = false;
+  return printMedia(player, frame, 'video', (pending) => new Promise((resolve) => {
+    const embedded = player instanceof HTMLIFrameElement;
+    const options = { once: true, signal: pending };
+    player.addEventListener(embedded ? 'load' : 'loadedmetadata', () => resolve(true), options);
+    player.addEventListener('error', () => resolve(false), options);
+
+    if (!embedded) {
+      player.preload = 'metadata';
+      if (player.error) resolve(false);
+      else if (player.readyState >= HTMLMediaElement.HAVE_METADATA) resolve(true);
+    }
+  }), signal);
 }

@@ -38,9 +38,17 @@ export async function typeText(node, value, signal, speed = 9, step = 1) {
 }
 
 export class Output {
+  #lifetime = new AbortController();
+
   constructor(root) { this.root = root; }
+  get signal() { return this.#lifetime.signal; }
   append(node) { this.root.append(node); }
-  clear() { this.root.replaceChildren(); }
+
+  clear() {
+    this.#lifetime.abort();
+    this.root.replaceChildren();
+    this.#lifetime = new AbortController();
+  }
 
   async text(value, signal, speed = 9) {
     const line = document.createElement('div');

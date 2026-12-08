@@ -49,25 +49,35 @@ let promptAnimation;
 let introAnimation;
 let introPrinted = false;
 let initialScrollTimer;
-let artworkStop = null;
+let activeArtwork;
 const site = {
   lang: 'ru',
   navigate: (path) => { const url = path ? `#/${path}` : '#/'; if (location.hash !== url) history.replaceState(null, '', url); },
   clear: ({ showHint = false } = {}) => {
     currentJob?.abort();
-    artworkStop?.();
+    activeArtwork?.stop();
     output.clear();
     promptMenuEnabled = false;
     if (showHint) showIntro();
     window.scrollTo({ top: 0, behavior: 'instant' });
   },
   hidePromptMenu: () => { promptMenuEnabled = false; },
-  startArtwork: (start) => {
-    artworkStop?.();
-    artworkStop = start(app, () => {
-      artworkStop = null;
+  startArtwork: (start, { command, onStop } = {}) => {
+    if (command && activeArtwork?.command === command) {
+      activeArtwork.onStop?.();
+      activeArtwork.onStop = onStop;
+      return;
+    }
+
+    activeArtwork?.stop();
+    const artwork = { command, onStop };
+    artwork.stop = start(app, () => {
+      artwork.onStop?.();
+      if (activeArtwork !== artwork) return;
+      activeArtwork = undefined;
       if (desktop.matches && !form.hidden) input.focus({ preventScroll: true });
     });
+    activeArtwork = artwork;
   },
 };
 promptMenu.firstElementChild.append(createCommandList(registerCommands(registry, site)));
@@ -260,7 +270,9 @@ async function submit(raw, record = true) {
     if (job.signal.aborted) return;
   }
   form.hidden = true;
-  artworkStop?.();
+  if (!activeArtwork?.command || activeArtwork.command !== registry.match(value)?.name) {
+    activeArtwork?.stop();
+  }
 
   let echo;
   if (record) {
@@ -314,7 +326,7 @@ input.addEventListener('keydown', (event) => {
       input.value = `${matches[0]} `;
       submitCompleteCommand();
     }
-  } else if (event.key === 'Escape' && artworkStop) artworkStop();
+  } else if (event.key === 'Escape') activeArtwork?.stop();
 });
 
 function routeFromHash() {

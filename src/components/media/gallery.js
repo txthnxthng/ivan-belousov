@@ -13,14 +13,14 @@ export function galleryPhotos(markdown) {
   }));
 }
 
-function createGallery(photos) {
+export function printGallery(output, photos, signal) {
+  if (!photos.length || signal.aborted) return;
   const element = document.createElement('figure');
   element.className = 'terminal-gallery terminal-output';
   element.setAttribute('aria-label', 'Фотогалерея');
 
   const frame = document.createElement('div');
   frame.className = 'gallery-frame';
-  frame.hidden = true;
 
   const { controls, previous, next, setPosition } = createPagination({
     previousLabel: 'Предыдущее фото',
@@ -33,6 +33,7 @@ function createGallery(photos) {
 
   const images = [];
   let current = 0;
+  let slideLoad;
 
   function show(index) {
     current = (index + photos.length) % photos.length;
@@ -45,22 +46,19 @@ function createGallery(photos) {
       image.src = src;
       images[current] = image;
     }
+    slideLoad?.abort();
+    slideLoad = new AbortController();
+    const slideSignal = AbortSignal.any([signal, slideLoad.signal]);
+
     frame.replaceChildren(image);
     setPosition(current + 1, photos.length);
-    return image;
+    void printPhoto(image, frame, slideSignal);
   }
 
   previous.disabled = next.disabled = photos.length < 2;
   previous.addEventListener('click', () => show(current - 1));
   next.addEventListener('click', () => show(current + 1));
-  return { element, frame, controls, image: show(0) };
-}
-
-export async function printGallery(output, photos, signal) {
-  if (!photos.length || signal?.aborted) return;
-  const { element, frame, controls, image } = createGallery(photos);
+  controls.hidden = false;
   output.append(element);
-  await printPhoto(image, frame, signal);
-  if (frame.hidden) element.remove();
-  else controls.hidden = false;
+  show(0);
 }

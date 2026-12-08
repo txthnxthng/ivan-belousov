@@ -16,7 +16,9 @@ title: tx th nxthng
 
 **Стриминговые платформы:** [tx th nxthng](https://musicalligator.link/txthnxthng)
 
+::gallery
 <img class="album-cover" src="media/projects/music/tx-th-nxthng/photos/__2025-10-20_102038.png" alt="Обложка альбома с надписью TX TH NXTHNG в правом нижнем углу">
+::endgallery
 
 tx th nxthng — музыкальный альбом, в котором исследуются возможности современного саунд-дизайна. Цель проекта — создать музыкальные композиции с разнообразными текстурами, используя как можно меньше исходного материала — от одной звуковой волны до односекундного сэмпла.
 
