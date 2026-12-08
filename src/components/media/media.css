@@ -2,10 +2,12 @@
 .youtube-player { min-height: 200px; aspect-ratio: 16 / 9; border: 0; }
 .terminal-photo { display: block; width: min(325px, 100%); margin: 1.5em 0; }
 .terminal-photo[hidden] { display: none; }
-.terminal-gallery, .youtube-player, .terminal-photo:has(.statement-portrait) { width: min(520px, 100%); }
+.terminal-gallery, .youtube-player, .terminal-photo:has(.statement-portrait, .album-cover) { width: min(520px, 100%); }
 .terminal-gallery { margin-top: 1em; }
 .terminal-photo, .gallery-frame { position: relative; aspect-ratio: 4 / 3; }
 .terminal-photo picture, .terminal-photo img, .gallery-frame img { display: block; width: 100%; height: 100%; }
 .terminal-photo img, .gallery-frame img { object-fit: cover; }
+.gallery-frame img.crop-right { object-position: right center; }
 .terminal-photo img.statement-portrait { object-position: center top; }
+.terminal-photo img.album-cover { object-position: center bottom; }
 .photo-cursor { position: absolute; left: 0; top: 0; pointer-events: none; }

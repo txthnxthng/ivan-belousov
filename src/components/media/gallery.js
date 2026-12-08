@@ -9,6 +9,7 @@ export function galleryPhotos(markdown) {
   return Array.from(slides.querySelectorAll('img[src]'), (image) => ({
     src: asset(image.getAttribute('src')),
     alt: image.alt,
+    className: image.className,
   }));
 }
 
@@ -37,9 +38,10 @@ function createGallery(photos) {
     current = (index + photos.length) % photos.length;
     let image = images[current];
     if (!image) {
-      const { src, alt } = photos[current];
+      const { src, alt, className } = photos[current];
       image = new Image();
       image.alt = alt;
+      image.className = className;
       image.src = src;
       images[current] = image;
     }
